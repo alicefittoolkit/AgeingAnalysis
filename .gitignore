@@ -209,3 +209,5 @@ temp/
 *.bak
 *.swp
 *~
+
+/storage/

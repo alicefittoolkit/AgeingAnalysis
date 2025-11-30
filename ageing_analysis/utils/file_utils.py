@@ -1,7 +1,6 @@
 """Utilities for file operations."""
 
 
-import os
 import tarfile
 import zipfile
 from pathlib import Path
@@ -67,17 +66,24 @@ def get_storage_path(relative_path: str) -> str:
         >>> get_storage_path("storage/cfd_rate/integrated_cfd_rate.parquet")
         '/path/to/ageing_analysis/storage/cfd_rate/integrated_cfd_rate.parquet'
     """
-    # First, try to find the path relative to the current working directory
-    # This handles the case when running from source with the correct working directory
-    cwd_path = Path.cwd() / relative_path
-    if cwd_path.exists():
-        return str(cwd_path)
-
-    # If not found from cwd, resolve relative to the package root
-    # This handles the case when the package is installed
+    # Resolve relative to the package root first (primary method)
+    # This handles both installed packages and source installations
     package_root = get_package_root()
     # Go up one level to get the project root (where storage/ is located)
     project_root = package_root.parent
-    absolute_path = project_root / relative_path
-
-    return str(absolute_path)
+    project_path = project_root / relative_path
+    
+    # If the project root path exists, use it (this is the correct path for installed modules)
+    if project_path.exists():
+        return str(project_path.resolve())
+    
+    # If project root path doesn't exist, try current working directory
+    # This handles the case when running from source with a different working directory
+    cwd_path = Path.cwd() / relative_path
+    if cwd_path.exists():
+        return str(cwd_path.resolve())
+    
+    # If neither exists, return the project root path anyway
+    # (This allows files to be created in the correct location)
+    # Use resolve() to handle any path normalization issues (e.g., spaces in directory names)
+    return str(project_path.resolve())
